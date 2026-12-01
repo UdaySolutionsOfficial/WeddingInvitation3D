@@ -1,0 +1,25 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js build & caches
+/.next/
+/out/
+/build
+tsconfig.tsbuildinfo
+next-env.d.ts
+
+# Local runtime data & env files
+/.data/
+.env
+.env*.local
+
+# Reference comparison videos (local only)
+/reference original creator output/
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
