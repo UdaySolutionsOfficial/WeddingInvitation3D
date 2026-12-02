@@ -2,12 +2,16 @@
 
 import React, { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { Clone, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import {
-  createGopuramTierTexture,
+  createRemeshyGopuramFacadeTexture,
   createStoneTileTexture,
   createStripedWallTexture,
 } from "@/lib/proceduralTextures";
+import { MangoLeafToranam, PurnaKumbhamPot } from "./TeluguDecor";
+
+useGLTF.preload("/models/temple-gopuram.glb");
 
 interface GopuramTowerProps {
   position: [number, number, number];
@@ -22,120 +26,45 @@ export function PaintedGopuram({
   scale = 1,
   withPortalGap = false,
 }: GopuramTowerProps) {
-  const tierTex = useMemo(() => createGopuramTierTexture(), []);
+  const { scene: gopuramScene } = useGLTF("/models/temple-gopuram.glb");
+  const facadeTex = useMemo(() => createRemeshyGopuramFacadeTexture(), []);
 
-  const tiers = useMemo(
-    () => [
-      { y: 4.9, w: 9.8, d: 5.8, h: 2.35 },
-      { y: 7.1, w: 8.85, d: 5.2, h: 2.1 },
-      { y: 9.05, w: 7.95, d: 4.65, h: 1.9 },
-      { y: 10.8, w: 7.1, d: 4.15, h: 1.75 },
-      { y: 12.4, w: 6.3, d: 3.65, h: 1.6 },
-      { y: 13.85, w: 5.55, d: 3.2, h: 1.45 },
-      { y: 15.15, w: 4.85, d: 2.8, h: 1.32 },
-    ],
-    []
-  );
+  const paintedGopuram = useMemo(() => {
+    const clone = gopuramScene.clone(true);
+    clone.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        const mesh = obj as THREE.Mesh;
+        mesh.material = new THREE.MeshStandardMaterial({
+          map: facadeTex,
+          roughness: 0.74,
+          metalness: 0.08,
+        });
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      }
+    });
+    return clone;
+  }, [facadeTex, gopuramScene]);
 
   return (
     <group position={position} rotation={[0, rotationY, 0]} scale={scale}>
+      {/* Sculpted polychrome vertex-painted temple gopuram from remeshy STL, portal-aligned */}
+      <group scale={[0.128, 0.105, 0.068]}>
+        <Clone object={paintedGopuram} />
+      </group>
+
       {withPortalGap ? (
         <>
-          <mesh position={[-3.35, 1.95, 0]} castShadow receiveShadow>
-            <boxGeometry args={[3.9, 3.9, 6.2]} />
-            <meshStandardMaterial color="#73665a" roughness={0.9} />
-          </mesh>
-          <mesh position={[3.35, 1.95, 0]} castShadow receiveShadow>
-            <boxGeometry args={[3.9, 3.9, 6.2]} />
-            <meshStandardMaterial color="#73665a" roughness={0.9} />
-          </mesh>
-          <mesh position={[0, 3.65, 0]} castShadow receiveShadow>
-            <boxGeometry args={[10.8, 0.95, 6.35]} />
-            <meshStandardMaterial color="#67594e" roughness={0.85} />
-          </mesh>
-          {/* Marigold & jasmine garland toran across entrance */}
-          <group position={[0, 3.1, 3.15]}>
-            {[-1.1, -0.75, -0.4, 0, 0.4, 0.75, 1.1].map((mx, i) => (
-              <mesh key={i} position={[mx, Math.abs(mx) * -0.18 + 0.16, 0]}>
-                <sphereGeometry args={[0.14, 10, 10]} />
-                <meshStandardMaterial
-                  color={i % 2 === 0 ? "#f29124" : "#ffbe3b"}
-                  emissive="#ff8c1a"
-                  emissiveIntensity={0.4}
-                  roughness={0.5}
-                />
-              </mesh>
-            ))}
-          </group>
+          {/* Traditional Mamidi Thoranam (mango leaf + marigold festoon) tied across gateway arch */}
+          <MangoLeafToranam position={[0, 3.22, 3.3]} width={2.95} sag={0.3} count={13} />
+          <MangoLeafToranam position={[0, 3.22, -3.3]} width={2.95} sag={0.3} count={13} />
         </>
       ) : (
-        <mesh position={[0, 1.95, 0]} castShadow receiveShadow>
-          <boxGeometry args={[10.8, 4.1, 6.3]} />
-          <meshStandardMaterial color="#73665a" roughness={0.9} />
+        <mesh position={[0, 1.85, 0]}>
+          <boxGeometry args={[2.9, 3.3, 1.4]} />
+          <meshStandardMaterial color="#1a110d" roughness={0.9} />
         </mesh>
       )}
-
-      <mesh position={[0, 4.05, 0]} castShadow>
-        <boxGeometry args={[10.5, 0.36, 6.4]} />
-        <meshStandardMaterial color="#9e8c78" roughness={0.8} />
-      </mesh>
-
-      {tiers.map((tier, idx) => (
-        <group key={idx} position={[0, tier.y, 0]}>
-          <mesh castShadow receiveShadow>
-            <boxGeometry args={[tier.w, tier.h, tier.d]} />
-            <meshStandardMaterial map={tierTex} roughness={0.78} metalness={0.05} />
-          </mesh>
-          <mesh position={[0, tier.h * 0.5 + 0.08, 0]}>
-            <boxGeometry args={[tier.w + 0.36, 0.22, tier.d + 0.36]} />
-            <meshStandardMaterial color="#87786a" roughness={0.82} />
-          </mesh>
-          {[-1, 1].map((sx) =>
-            [-1, 1].map((sz) => (
-              <mesh
-                key={`${sx}-${sz}`}
-                position={[sx * (tier.w * 0.45), tier.h * 0.48, sz * (tier.d * 0.43)]}
-              >
-                <sphereGeometry args={[0.32 - idx * 0.02, 10, 8]} />
-                <meshStandardMaterial
-                  color={idx % 2 === 0 ? "#4ba39c" : "#cf6e68"}
-                  roughness={0.7}
-                />
-              </mesh>
-            ))
-          )}
-          <mesh position={[0, 0, tier.d * 0.51]}>
-            <boxGeometry args={[1.05 - idx * 0.06, tier.h * 0.72, 0.22]} />
-            <meshStandardMaterial color="#c9934c" roughness={0.65} />
-          </mesh>
-        </group>
-      ))}
-
-      <group position={[0, 16.3, 0]}>
-        <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[1.15, 1.15, 4.4, 16, 1, false, 0, Math.PI]} />
-          <meshStandardMaterial color="#b38867" roughness={0.75} />
-        </mesh>
-        {[-2.22, 2.22].map((gx, gi) => (
-          <mesh key={gi} position={[gx, 0.25, 0]} rotation={[0, Math.PI / 2, 0]}>
-            <circleGeometry args={[1.05, 18]} />
-            <meshStandardMaterial color="#d86b67" roughness={0.65} side={THREE.DoubleSide} />
-          </mesh>
-        ))}
-
-        {[-1.8, -1.35, -0.9, -0.45, 0, 0.45, 0.9, 1.35, 1.8].map((kx, ki) => (
-          <group key={ki} position={[kx, 1.25, 0]}>
-            <mesh position={[0, 0.22, 0]}>
-              <sphereGeometry args={[0.14, 10, 10]} />
-              <meshStandardMaterial color="#f5cf6e" metalness={0.88} roughness={0.22} />
-            </mesh>
-            <mesh position={[0, 0.56, 0]}>
-              <coneGeometry args={[0.09, 0.52, 10]} />
-              <meshStandardMaterial color="#ffd978" metalness={0.9} roughness={0.2} />
-            </mesh>
-          </group>
-        ))}
-      </group>
     </group>
   );
 }
@@ -279,8 +208,10 @@ export function TempleExteriorWorld() {
         <meshStandardMaterial color="#e6c88a" emissive="#d4a95c" emissiveIntensity={0.2} />
       </mesh>
 
-      {/* Main Entrance Gopuram */}
+      {/* Main Entrance Gopuram & Traditional Purna Kumbham Welcome Pots */}
       <PaintedGopuram position={[0, 0, 22]} scale={1.08} withPortalGap />
+      <PurnaKumbhamPot position={[-2.25, 0.01, 26.2]} scale={1.15} />
+      <PurnaKumbhamPot position={[2.25, 0.01, 26.2]} scale={1.15} />
 
       {/* Distant secondary Gopuram + Vimana dome */}
       <PaintedGopuram position={[-28, 0, 6]} scale={0.75} rotationY={0.18} />

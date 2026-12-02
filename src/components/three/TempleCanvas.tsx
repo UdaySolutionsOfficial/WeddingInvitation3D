@@ -16,7 +16,9 @@ function CameraRig({ onAdaptiveDpr }: { onAdaptiveDpr: (dpr: number) => void }) 
   const targetPos = useMemo(() => new THREE.Vector3(), []);
   const targetLook = useMemo(() => new THREE.Vector3(), []);
   const frameWindow = useRef<number[]>([]);
-  const dprRef = useRef(1.5);
+  const dprRef = useRef(
+    typeof window !== "undefined" ? Math.min(2, Math.max(1.25, window.devicePixelRatio || 1.5)) : 1.5
+  );
 
   useEffect(() => {
     journeyStore.introReady = true;
@@ -57,11 +59,11 @@ function CameraRig({ onAdaptiveDpr }: { onAdaptiveDpr: (dpr: number) => void }) 
       frameWindow.current.length = 0;
 
       const ceiling = Math.min(2, typeof window !== "undefined" ? window.devicePixelRatio || 1.5 : 1.5);
-      const floor = 0.85;
-      if (avgMs > 38 && dprRef.current > floor) {
-        dprRef.current = Math.max(floor, Number((dprRef.current - 0.2).toFixed(2)));
+      const floor = 1.25;
+      if (avgMs > 46 && dprRef.current > floor) {
+        dprRef.current = Math.max(floor, Number((dprRef.current - 0.15).toFixed(2)));
         onAdaptiveDpr(dprRef.current);
-      } else if (avgMs < 21 && dprRef.current < ceiling) {
+      } else if (avgMs < 24 && dprRef.current < ceiling) {
         dprRef.current = Math.min(ceiling, Number((dprRef.current + 0.15).toFixed(2)));
         onAdaptiveDpr(dprRef.current);
       }
@@ -72,21 +74,23 @@ function CameraRig({ onAdaptiveDpr }: { onAdaptiveDpr: (dpr: number) => void }) 
 }
 
 export function TempleCanvas() {
-  const [dpr, setDpr] = useState(1.5);
+  const [dpr, setDpr] = useState(() =>
+    typeof window !== "undefined" ? Math.min(2, Math.max(1.25, window.devicePixelRatio || 1.5)) : 1.5
+  );
   const [mountedChapterFlags, setMountedChapterFlags] = useState({
     exterior: true,
-    hall: true,
-    courtyard: true,
+    hall: false,
+    courtyard: false,
   });
 
-  // Staged mounting / warm-up coordination
+  // Staged mounting so the opening sky & Gopuram appear instantaneously
   useEffect(() => {
     const t1 = window.setTimeout(() => {
       setMountedChapterFlags((prev) => ({ ...prev, hall: true }));
-    }, 80);
+    }, 120);
     const t2 = window.setTimeout(() => {
       setMountedChapterFlags((prev) => ({ ...prev, courtyard: true }));
-    }, 180);
+    }, 320);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
@@ -99,7 +103,12 @@ export function TempleCanvas() {
         shadows="percentage"
         dpr={dpr}
         camera={{ position: [0, 44, 92], fov: 48, near: 0.15, far: 450 }}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
+        gl={{
+          antialias: true,
+          powerPreference: "high-performance",
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.06,
+        }}
       >
         <CameraRig onAdaptiveDpr={setDpr} />
         <Suspense fallback={null}>

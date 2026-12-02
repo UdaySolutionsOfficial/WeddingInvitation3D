@@ -16,12 +16,16 @@ import { templeAudio } from "@/lib/audio";
 import { PaintedGopuram } from "./GopuramAssembly";
 import {
   createBananaLeafTexture,
+  createCarvedPillarTexture,
+  createCarvedTempleStoneTexture,
   createDishTexture,
   createShrineStoneTexture,
   createStoneTileTexture,
   createStripedWallTexture,
   createTimberTableTexture,
+  ensureCylindricalUVs,
 } from "@/lib/proceduralTextures";
+import { MangoLeafToranam, PillarFlowerGarland, PurnaKumbhamPot } from "./TeluguDecor";
 
 useGLTF.preload("/models/kutthu-vilakku.glb");
 useGLTF.preload("/models/temple-pillar.glb");
@@ -339,6 +343,10 @@ function MuhurthamSanctum({ brassLamp }: { brassLamp: THREE.Object3D }) {
         <ringGeometry args={[0.4, 0.88, 32]} />
         <meshStandardMaterial color="#f0d9b2" roughness={0.8} />
       </mesh>
+
+      {/* Flanking Purna Kumbham Kalasham welcome pots */}
+      <PurnaKumbhamPot position={[-1.6, 0.02, 0.25]} scale={0.95} />
+      <PurnaKumbhamPot position={[1.6, 0.02, 0.25]} scale={0.95} />
 
       {/* Elevated gleaming golden brass Kutthu Vilakku above bottom countdown */}
       <group
@@ -909,6 +917,7 @@ function RsvpShrineGroup({ brassLamp }: { brassLamp: THREE.Object3D }) {
 function BlessingsTankAndThousandLamps() {
   const couplePhoto = useTexture("/images/wedding-1.jpg");
   couplePhoto.colorSpace = THREE.SRGBColorSpace;
+  const shrineWallTex = useMemo(() => createCarvedTempleStoneTexture(2, 1), []);
 
   const [floatingLamps, setFloatingLamps] = useState(journeyStore.floatingLamps);
   const riceMeshRef = useRef<THREE.InstancedMesh>(null);
@@ -1204,7 +1213,7 @@ function BlessingsTankAndThousandLamps() {
         <pointLight position={[0, 2.2, 0.8]} color="#ffc87d" intensity={18} distance={10} />
         <mesh position={[0, 0.22, 0]}>
           <boxGeometry args={[4.1, 0.45, 3.6]} />
-          <meshStandardMaterial color="#594235" roughness={0.8} />
+          <meshStandardMaterial map={shrineWallTex} roughness={0.78} />
         </mesh>
         <mesh position={[0, 0.48, 0]}>
           <boxGeometry args={[3.7, 0.12, 3.2]} />
@@ -1212,22 +1221,27 @@ function BlessingsTankAndThousandLamps() {
         </mesh>
         {[-1.45, 1.45].map((px) =>
           [-1.25, 1.25].map((pz) => (
-            <mesh key={`${px}-${pz}`} position={[px, 1.95, pz]} castShadow>
-              <cylinderGeometry args={[0.2, 0.24, 2.9, 8]} />
-              <meshStandardMaterial color="#a69074" roughness={0.84} />
-            </mesh>
+            <group key={`${px}-${pz}`} position={[px, 0.5, pz]}>
+              <mesh position={[0, 1.45, 0]} castShadow>
+                <cylinderGeometry args={[0.2, 0.24, 2.9, 10]} />
+                <meshStandardMaterial color="#9c7e60" roughness={0.78} />
+              </mesh>
+              <PillarFlowerGarland radius={0.25} collarY={2.52} scale={0.82} />
+            </group>
           ))
         )}
         {[-1.52, 1.52].map((sx, i) => (
           <mesh key={i} position={[sx, 1.9, 0]}>
             <boxGeometry args={[0.08, 2.3, 2.1]} />
-            <meshStandardMaterial color="#87735c" roughness={0.85} />
+            <meshStandardMaterial map={shrineWallTex} roughness={0.82} />
           </mesh>
         ))}
         <mesh position={[0, 3.55, 0]}>
           <boxGeometry args={[4.4, 0.42, 3.9]} />
-          <meshStandardMaterial color="#9e876d" roughness={0.82} />
+          <meshStandardMaterial map={shrineWallTex} roughness={0.78} />
         </mesh>
+        {/* Festive mango leaf toranam tied across the Tank Mandapam roof eave */}
+        <MangoLeafToranam position={[0, 3.3, 1.98]} width={3.1} sag={0.24} count={13} />
         <mesh position={[0, 3.92, 0]}>
           <sphereGeometry args={[1.05, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
           <meshStandardMaterial color="#87725c" roughness={0.75} />
@@ -1363,21 +1377,26 @@ export function CourtyardAndSanctum() {
   const { scene: pillarScene } = useGLTF("/models/temple-pillar.glb");
   const { scene: lampScene } = useGLTF("/models/kutthu-vilakku.glb");
 
-  // Dark carved granite material for courtyard pillars
+  const pillarTex = useMemo(() => createCarvedPillarTexture(), []);
+  const colonnadeBeamTex = useMemo(() => createCarvedTempleStoneTexture(14, 1), []);
+
+  // Textured & colorful Telugu carved granite material for courtyard pillars
   const granitePillar = useMemo(() => {
     const clone = pillarScene.clone(true);
     clone.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
         const mesh = obj as THREE.Mesh;
+        mesh.geometry = mesh.geometry.clone();
+        ensureCylindricalUVs(mesh.geometry);
         mesh.material = new THREE.MeshStandardMaterial({
-          color: "#57483b",
-          roughness: 0.9,
-          metalness: 0.06,
+          map: pillarTex,
+          roughness: 0.78,
+          metalness: 0.08,
         });
       }
     });
     return clone;
-  }, [pillarScene]);
+  }, [pillarScene, pillarTex]);
 
   // Gleaming golden antique brass material for Kutthu Vilakku lamps
   const brassLamp = useMemo(() => {
@@ -1414,14 +1433,16 @@ export function CourtyardAndSanctum() {
         <meshStandardMaterial map={courtyardTileTex} roughness={0.86} />
       </mesh>
 
-      {/* Left & Right Granite Mandapam Colonnades */}
+      {/* Left & Right Carved & Garland-Draped Mandapam Colonnades */}
       {colonnadeZs.map((cz, i) => (
         <React.Fragment key={i}>
           <group position={[-13.5, 0, cz]} scale={0.95}>
             <Clone object={granitePillar} />
+            {i % 2 === 1 && <PillarFlowerGarland radius={0.44} collarY={2.95} />}
           </group>
           <group position={[13.5, 0, cz]} scale={0.95} rotation={[0, Math.PI, 0]}>
             <Clone object={granitePillar} />
+            {i % 2 === 1 && <PillarFlowerGarland radius={0.44} collarY={2.95} />}
           </group>
         </React.Fragment>
       ))}
@@ -1430,7 +1451,7 @@ export function CourtyardAndSanctum() {
         <group key={i} position={[cx, 0, -52]}>
           <mesh position={[0, 4.55, 0]}>
             <boxGeometry args={[2.2, 0.55, 66]} />
-            <meshStandardMaterial color="#594a3d" roughness={0.88} />
+            <meshStandardMaterial map={colonnadeBeamTex} roughness={0.82} />
           </mesh>
           <mesh position={[i === 0 ? -1.4 : 1.4, 2.2, 0]}>
             <boxGeometry args={[0.5, 4.4, 68]} />

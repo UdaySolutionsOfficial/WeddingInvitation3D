@@ -9,11 +9,16 @@ import { journeyStore } from "@/lib/journeyStore";
 import { templeAudio } from "@/lib/audio";
 import { FAMILY_SCROLLS } from "@/data/wedding";
 import {
+  createCarvedPillarTexture,
+  createCarvedTempleStoneTexture,
   createFamilyScrollTexture,
   createMandapamCeilingTexture,
   createOlaiLeafTexture,
   createStoneTileTexture,
+  ensureCylindricalUVs,
 } from "@/lib/proceduralTextures";
+import { MangoLeafToranam, PillarFlowerGarland, PurnaKumbhamPot } from "./TeluguDecor";
+import { ShivaParvatiIdols } from "./ShivaParvatiIdols";
 
 useGLTF.preload("/models/temple-pillar.glb");
 useGLTF.preload("/models/wall-relief.glb");
@@ -291,117 +296,32 @@ function FamilyScrollMesh({
   );
 }
 
-/**
- * Detailed carved sandstone Shiva-Parvati (Somaskanda) shrine sculptures matching palm-leaf-invitation.png.
- */
-function SanctumDeities() {
-  return (
-    <group position={[0, 0, -16.5]}>
-      <mesh position={[0, 2.2, -0.7]}>
-        <planeGeometry args={[3.4, 3.8]} />
-        <meshBasicMaterial color="#090504" />
-      </mesh>
-      <mesh position={[0, 0.68, 0]} castShadow>
-        <boxGeometry args={[2.6, 1.36, 1.35]} />
-        <meshStandardMaterial color="#876c52" roughness={0.86} />
-      </mesh>
-      {/* Carved lotus plinth */}
-      <mesh position={[0, 1.44, 0]}>
-        <boxGeometry args={[1.95, 0.18, 0.96]} />
-        <meshStandardMaterial color="#c4a27b" roughness={0.78} />
-      </mesh>
-      {/* Ornate Prabhavali halo arch behind deities */}
-      <mesh position={[0, 2.35, -0.28]}>
-        <torusGeometry args={[0.92, 0.07, 10, 28, Math.PI]} />
-        <meshStandardMaterial color="#cba77c" roughness={0.68} />
-      </mesh>
-      {[-0.92, 0.92].map((px, i) => (
-        <mesh key={i} position={[px, 1.92, -0.28]}>
-          <cylinderGeometry args={[0.06, 0.08, 0.88, 10]} />
-          <meshStandardMaterial color="#b99369" roughness={0.74} />
-        </mesh>
-      ))}
-
-      {/* Shiva seated sculpture */}
-      <group position={[-0.32, 1.53, 0]}>
-        {/* Cross-legged base */}
-        <mesh position={[0, 0.1, 0.06]} scale={[1.35, 0.55, 1]}>
-          <sphereGeometry args={[0.26, 12, 10]} />
-          <meshStandardMaterial color="#d4b38c" roughness={0.72} />
-        </mesh>
-        {/* Torso & broad shoulders */}
-        <mesh position={[0, 0.42, 0]}>
-          <cylinderGeometry args={[0.21, 0.16, 0.46, 12]} />
-          <meshStandardMaterial color="#d6b792" roughness={0.7} />
-        </mesh>
-        {/* Four carved arms */}
-        {[-0.25, 0.25].map((ax, i) => (
-          <mesh key={i} position={[ax, 0.48, 0.02]} rotation={[0, 0, ax < 0 ? 0.45 : -0.45]}>
-            <cylinderGeometry args={[0.048, 0.042, 0.42, 8]} />
-            <meshStandardMaterial color="#cfb088" roughness={0.72} />
-          </mesh>
-        ))}
-        {/* Head & tiered Kiritamukuta crown */}
-        <mesh position={[0, 0.77, 0.02]}>
-          <sphereGeometry args={[0.135, 12, 12]} />
-          <meshStandardMaterial color="#dec09b" roughness={0.68} />
-        </mesh>
-        <mesh position={[0, 0.98, 0.02]}>
-          <coneGeometry args={[0.1, 0.34, 12]} />
-          <meshStandardMaterial color="#cfa97b" roughness={0.64} />
-        </mesh>
-      </group>
-
-      {/* Parvati seated sculpture */}
-      <group position={[0.42, 1.53, 0.04]}>
-        <mesh position={[0, 0.09, 0.05]} scale={[1.25, 0.5, 0.95]}>
-          <sphereGeometry args={[0.21, 12, 10]} />
-          <meshStandardMaterial color="#d4b38c" roughness={0.72} />
-        </mesh>
-        <mesh position={[0, 0.36, 0]}>
-          <cylinderGeometry args={[0.16, 0.13, 0.38, 12]} />
-          <meshStandardMaterial color="#d6b792" roughness={0.7} />
-        </mesh>
-        {[-0.2, 0.2].map((ax, i) => (
-          <mesh key={i} position={[ax, 0.4, 0.02]} rotation={[0, 0, ax < 0 ? 0.38 : -0.38]}>
-            <cylinderGeometry args={[0.038, 0.035, 0.34, 8]} />
-            <meshStandardMaterial color="#cfb088" roughness={0.72} />
-          </mesh>
-        ))}
-        <mesh position={[0, 0.65, 0.02]}>
-          <sphereGeometry args={[0.11, 12, 12]} />
-          <meshStandardMaterial color="#dec09b" roughness={0.68} />
-        </mesh>
-        <mesh position={[0, 0.84, 0.02]}>
-          <coneGeometry args={[0.075, 0.26, 10]} />
-          <meshStandardMaterial color="#cfa97b" roughness={0.64} />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
 export function ThresholdAndHall() {
   const { scene: pillarScene } = useGLTF("/models/temple-pillar.glb");
   const { scene: reliefScene } = useGLTF("/models/wall-relief.glb");
 
-  // Tint real Zenodo pillars to warm dark carved granite matching pillar-hall.png
+  const pillarTex = useMemo(() => createCarvedPillarTexture(), []);
+  const beamStoneTex = useMemo(() => createCarvedTempleStoneTexture(4, 1), []);
+
+  // Wrap pillars with cylindrical UVs and rich Telugu temple sandstone & pasupu-kumkum motif texture
   const granitePillarScene = useMemo(() => {
     const clone = pillarScene.clone(true);
     clone.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
         const mesh = obj as THREE.Mesh;
+        mesh.geometry = mesh.geometry.clone();
+        ensureCylindricalUVs(mesh.geometry);
         mesh.material = new THREE.MeshStandardMaterial({
-          color: "#6b5949",
-          roughness: 0.9,
-          metalness: 0.06,
+          map: pillarTex,
+          roughness: 0.78,
+          metalness: 0.08,
         });
         mesh.castShadow = true;
         mesh.receiveShadow = true;
       }
     });
     return clone;
-  }, [pillarScene]);
+  }, [pillarScene, pillarTex]);
 
   // Tint real Mahabalipuram relief panels to cool blue-grey stone patina
   const tintedReliefScene = useMemo(() => {
@@ -496,6 +416,7 @@ export function ThresholdAndHall() {
 
       <GuardianLion position={[-2.45, 0, 24.4]} />
       <GuardianLion position={[2.45, 0, 24.4]} />
+      <MangoLeafToranam position={[0, 3.88, 22.98]} width={3.1} sag={0.26} count={13} />
 
       {[0, 1, 2].map((s) => (
         <mesh key={s} position={[0, 0.1 + s * 0.14, 24.3 - s * 0.42]} receiveShadow>
@@ -605,20 +526,32 @@ export function ThresholdAndHall() {
           <meshStandardMaterial map={ceilingTex} roughness={0.78} />
         </mesh>
         {pillarZs.map((pz, idx) => (
-          <mesh key={`beam-${idx}`} position={[0, 5.12, pz]}>
-            <boxGeometry args={[11.1, 0.55, 0.72]} />
-            <meshStandardMaterial color="#362c25" roughness={0.9} />
-          </mesh>
+          <group key={`beam-${idx}`}>
+            <mesh position={[0, 5.12, pz]}>
+              <boxGeometry args={[11.1, 0.55, 0.72]} />
+              <meshStandardMaterial map={beamStoneTex} roughness={0.82} />
+            </mesh>
+            {idx % 2 === 0 && (
+              <MangoLeafToranam
+                position={[0, 4.82, pz + 0.37]}
+                width={6.0}
+                sag={0.34}
+                count={19}
+              />
+            )}
+          </group>
         ))}
 
-        {/* Two rows of Dark Weathered Granite Hindu Temple Pillars */}
+        {/* Two rows of Carved & Garland-Draped Telugu Temple Pillars */}
         {pillarZs.map((pz, idx) => (
           <React.Fragment key={`pillars-${idx}`}>
             <group position={[-3.05, 0, pz]} scale={1.1}>
               <Clone object={granitePillarScene} />
+              <PillarFlowerGarland radius={0.44} collarY={2.95} />
             </group>
             <group position={[3.05, 0, pz]} scale={1.1} rotation={[0, Math.PI, 0]}>
               <Clone object={granitePillarScene} />
+              <PillarFlowerGarland radius={0.44} collarY={2.95} />
             </group>
             {[-1.55, 1.55].map((lx, side) => {
               const flatIdx = idx * 2 + side;
@@ -688,7 +621,7 @@ export function ThresholdAndHall() {
           </React.Fragment>
         ))}
 
-        <SanctumDeities />
+        <ShivaParvatiIdols />
 
         {/* OLAI CHUVADI PALM-LEAF LECTERN */}
         <group
